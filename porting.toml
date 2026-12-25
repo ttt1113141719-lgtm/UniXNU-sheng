@@ -189,6 +189,11 @@ revision = "2b4662bca3615c412d73f565cc78d0d57639986e"
 command = "python3 scripts/check-sheng-dp-host.py && python3 tomllib kernel_args length check (930 bytes < 1000)"
 result = "Enabled dp=3 in macos-27.3-26C5035r kernel_args (930 B < 1000 B) for USB-C DisplayPort Alt-Mode external display with DPU 9.0 UBWC 4.0 and INTF_0 VSync IRQ; host-verified only, awaiting on-device external monitor verification."
 
+[[area.evidence]]
+kind = "source"
+reference = ".github/workflows/multiboot.yml"
+result = "Pinned the independent NativeMetal checkout to 7b8620cbd28a257d87d67d1ce3298dd4ad7f8911, matching the core 24d4779e drivers/NativeMetal gitlink. The last successful pre-v1.0.0 release build (run 51151107955) resolved the same commit for its independent checkout; this branch pins it so the build does not follow the floating main ref. Source-reproducibility evidence only; not a new hardware boot validation."
+
 [[area]]
 id = "firmware"
 status = "implemented"
