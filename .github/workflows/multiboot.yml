@@ -362,6 +362,46 @@ jobs:
           print("Updated ESP unixnu.toml with HyperOS and Fastboot actions")
           PY
 
+      - name: generate root storage policies
+        if: inputs.build_root_storage && inputs.os == 'macos'
+        working-directory: UniXNU
+        run: |
+          python3 - <<'PY'
+          import subprocess, sys
+          from pathlib import Path
+          sys.path.insert(0, 'scripts')
+          from unixnu.cli import parser
+          from unixnu.config import Context
+          from unixnu.ipsw import Ipsw
+          from unixnu.userdata import disk_blocks, image_size
+          ctx = Context(parser().parse_args(['build', 'kernel', '-D', '../device', '--os', 'macos-27']))
+          source = Ipsw(ctx)
+          runtime = ctx.work / 'runtime'
+          runtime.mkdir(parents=True, exist_ok=True)
+          policies = ctx.work / 'policies'
+          policies.mkdir(parents=True, exist_ok=True)
+          for window in ctx.board['userdata']['windows']:
+              name = window['name']
+              image = source.disk_image(window['component'])
+              if not Path(image).is_file():
+                  raise SystemExit(f'root policy input image for {name} not found: {image}')
+              volume_key = name.lower() + '_volume_uuid'
+              if volume_key not in ctx.board['root']:
+                  raise SystemExit(f'root profile is missing {volume_key} for window {name}')
+              volume = ctx.board['root'][volume_key]
+              raw = runtime / f'{name}.raw'
+              size = image_size(image)
+              try:
+                  with raw.open('wb') as output:
+                      for block in disk_blocks(image, size):
+                          output.write(block)
+                  subprocess.run([sys.executable, 'scripts/make-root-policies.py',
+                                  '--tree', str(ctx.tree), '--output', str(policies),
+                                  '--window', f'{name}={raw}:{volume}'], check=True)
+              finally:
+                  raw.unlink(missing_ok=True)
+          PY
+
       - name: build root storage
         if: inputs.build_root_storage && inputs.os == 'macos'
         working-directory: UniXNU
