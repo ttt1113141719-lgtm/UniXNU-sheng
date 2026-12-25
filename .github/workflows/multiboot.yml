@@ -118,7 +118,8 @@ jobs:
             exit 1
           fi
           UNIXNU_REF=$(resolve_ref "UniXNU/UniXNU" "$INPUT_UNIXNU_REF")
-          NATIVEMETAL_REF=$(resolve_ref "UniXNU/NativeMetal" "")
+          # Independent checkout overrides the core submodule; keep aligned with core drivers/NativeMetal gitlink.
+          NATIVEMETAL_REF=7b8620cbd28a257d87d67d1ce3298dd4ad7f8911
           case "$OS_INPUT" in
             macos)
               OS_DIR="macos-27.3-26C5035r"
