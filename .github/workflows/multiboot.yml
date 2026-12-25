@@ -254,6 +254,24 @@ jobs:
             ${{ steps.refs.outputs.work_dir }}/runtime/inputs.json
           key: ${{ steps.seed-key.outputs.key }}-${{ inputs.os }}-${{ inputs.page_size }}-multiboot-${{ inputs.data_size_gib }}g
 
+      - name: sched_clutch CAS workaround for Xcode 26.3 runners
+        run: |
+          if [ ! -d "/Applications/Xcode_26.6.app/Contents/Developer" ]; then
+            python3 - <<'PY'
+          from pathlib import Path
+          p = Path('UniXNU/scripts/build-xnu-4k-baseline.sh')
+          s = p.read_text()
+          if 'sched_clutch.o_CFLAGS_ADD=-march=armv8.2-a' not in s:
+              anchor = 'make -C .cache/xnu-work '
+              if anchor not in s:
+                  raise SystemExit('anchor not found in ' + str(p))
+              s = s.replace(anchor, 'EXTRA_MAKE_ARGS+=("sched_clutch.o_CFLAGS_ADD=-march=armv8.2-a")\n' + anchor, 1)
+              p.write_text(s)
+              print('patched build-xnu-4k-baseline.sh for Xcode 26.3 sched_clutch CAS')
+          else:
+              print('sched_clutch workaround already present')
+          PY
+          fi
       - name: package payload and UEFI
         working-directory: device
         env:
